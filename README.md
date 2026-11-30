@@ -53,3 +53,5 @@ Provider/processing error text is rendered through the same terminal control-cha
 `--audio-only --min-audio-bitrate 128` excludes lower or unknown bitrates. Combine with `--max-audio-bitrate` for an inclusive quality window. Selection applies consistently to listing, JSON metadata and downloads; unordered/nonpositive bounds fail before provider access.
 
 `--max-fps 30` caps video stream frame rate independently of resolution. It preserves the existing stream ordering, excludes unknown/non-integer rates and applies before listing/JSON/download selection. The cap is 1..1000 and is incompatible with audio-only mode. No transcoding occurs.
+
+`--max-duration-seconds N` refuses a video with a reported duration above N before stream selection/listing/download. Unknown or invalid duration metadata fails closed when this option is requested. It is a metadata admission rule, not a bound on transfer time or actual downloaded bytes.

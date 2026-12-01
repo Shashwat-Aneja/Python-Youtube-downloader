@@ -55,3 +55,5 @@ Provider/processing error text is rendered through the same terminal control-cha
 `--max-fps 30` caps video stream frame rate independently of resolution. It preserves the existing stream ordering, excludes unknown/non-integer rates and applies before listing/JSON/download selection. The cap is 1..1000 and is incompatible with audio-only mode. No transcoding occurs.
 
 `--max-duration-seconds N` refuses a video with a reported duration above N before stream selection/listing/download. Unknown or invalid duration metadata fails closed when this option is requested. It is a metadata admission rule, not a bound on transfer time or actual downloaded bytes.
+
+`--min-duration-seconds N` excludes shorts or other videos below a requested reported duration. Combines with `--max-duration-seconds` as an inclusive window in audio/video, list and JSON modes; unavailable duration fails closed. Checks occur before stream discovery. This uses metadata and does not impose a transfer deadline or verify actual media duration.

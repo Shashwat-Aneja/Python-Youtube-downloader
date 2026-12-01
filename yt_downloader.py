@@ -273,7 +273,10 @@ def main(argv=None):
     parser.add_argument("--min-audio-bitrate", type=int, help="Require audio-only bitrate at or above this kbps; unknown rates are excluded")
     parser.add_argument("--max-fps", type=int, help="Limit video frame rate (1..1000); unknown rates are excluded")
     parser.add_argument("--max-duration-seconds", type=int, help="Refuse videos whose reported duration exceeds this positive limit")
+    parser.add_argument("--min-duration-seconds", type=int, help="Require a reported video duration at least this positive minimum")
     args = parser.parse_args(argv)
+    if args.min_duration_seconds is not None and (args.min_duration_seconds < 1 or (args.max_duration_seconds is not None and args.min_duration_seconds > args.max_duration_seconds)):
+        parser.error("--min-duration-seconds requires positive ordered duration bounds")
     if args.max_duration_seconds is not None and args.max_duration_seconds < 1:
         parser.error("--max-duration-seconds must be positive")
     if args.max_fps is not None and (args.audio_only or not 1 <= args.max_fps <= 1000):
@@ -311,8 +314,14 @@ def main(argv=None):
 
     try:
         yt = YouTube(args.url)
-        if args.max_duration_seconds is not None:
-            validate_duration(yt.length, args.max_duration_seconds)
+        if args.max_duration_seconds is not None or args.min_duration_seconds is not None:
+            length = yt.length
+            if args.max_duration_seconds is not None:
+                validate_duration(length, args.max_duration_seconds)
+            elif isinstance(length, bool) or not isinstance(length, int) or length < 1:
+                raise ValueError("Video duration must be a positive integer when filtering by duration")
+            if args.min_duration_seconds is not None and length < args.min_duration_seconds:
+                raise ValueError("Video duration is below the configured minimum")
         if not args.json_streams:
             print(f"\nTitle: {safe_terminal_text(yt.title)}")
             print(f"Author: {safe_terminal_text(yt.author)}")

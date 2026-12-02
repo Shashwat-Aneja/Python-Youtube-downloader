@@ -88,18 +88,18 @@ def filter_video_streams(streams, max_resolution=None, min_resolution=None):
             and (max_resolution is None or height <= max_resolution)]
 
 
-def filter_video_fps(streams, max_fps=None):
+def filter_video_fps(streams, max_fps=None, min_fps=None):
     available = list(streams)
-    if max_fps is None:
+    for name, value in (("Maximum", max_fps), ("Minimum", min_fps)):
+        if value is not None and (isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= 1000):
+            raise ValueError(f"{name} FPS must be an integer from 1 to 1000.")
+    if min_fps is not None and max_fps is not None and min_fps > max_fps:
+        raise ValueError("Minimum FPS cannot exceed maximum FPS.")
+    if max_fps is None and min_fps is None:
         return available
-    if isinstance(max_fps, bool) or not isinstance(max_fps, int) or not 1 <= max_fps <= 1000:
-        raise ValueError("Maximum FPS must be an integer from 1 to 1000.")
-    selected = []
-    for stream in available:
-        fps = getattr(stream, "fps", None)
-        if isinstance(fps, int) and not isinstance(fps, bool) and 0 < fps <= max_fps:
-            selected.append(stream)
-    return selected
+    return [stream for stream in available if isinstance((fps := getattr(stream, "fps", None)), int)
+            and not isinstance(fps, bool) and fps > 0
+            and (min_fps is None or fps >= min_fps) and (max_fps is None or fps <= max_fps)]
 
 
 def safe_terminal_text(value):
@@ -274,7 +274,10 @@ def main(argv=None):
     parser.add_argument("--max-fps", type=int, help="Limit video frame rate (1..1000); unknown rates are excluded")
     parser.add_argument("--max-duration-seconds", type=int, help="Refuse videos whose reported duration exceeds this positive limit")
     parser.add_argument("--min-duration-seconds", type=int, help="Require a reported video duration at least this positive minimum")
+    parser.add_argument("--min-fps", type=int, help="Require video frame rate at least this value (1..1000)")
     args = parser.parse_args(argv)
+    if args.min_fps is not None and (args.audio_only or not 1 <= args.min_fps <= 1000 or (args.max_fps is not None and args.min_fps > args.max_fps)):
+        parser.error("--min-fps requires video mode and ordered bounds from 1 to 1000")
     if args.min_duration_seconds is not None and (args.min_duration_seconds < 1 or (args.max_duration_seconds is not None and args.min_duration_seconds > args.max_duration_seconds)):
         parser.error("--min-duration-seconds requires positive ordered duration bounds")
     if args.max_duration_seconds is not None and args.max_duration_seconds < 1:
@@ -340,8 +343,8 @@ def main(argv=None):
                 .desc()
             )
             streams = filter_video_streams(streams, args.max_resolution, **({"min_resolution": args.min_resolution} if args.min_resolution is not None else {}))
-            if args.max_fps is not None:
-                streams = filter_video_fps(streams, args.max_fps)
+            if args.max_fps is not None or args.min_fps is not None:
+                streams = filter_video_fps(streams, args.max_fps, **({"min_fps": args.min_fps} if args.min_fps is not None else {}))
             stream_type = "Video"
 
         if not streams:

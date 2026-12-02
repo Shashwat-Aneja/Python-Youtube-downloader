@@ -57,3 +57,5 @@ Provider/processing error text is rendered through the same terminal control-cha
 `--max-duration-seconds N` refuses a video with a reported duration above N before stream selection/listing/download. Unknown or invalid duration metadata fails closed when this option is requested. It is a metadata admission rule, not a bound on transfer time or actual downloaded bytes.
 
 `--min-duration-seconds N` excludes shorts or other videos below a requested reported duration. Combines with `--max-duration-seconds` as an inclusive window in audio/video, list and JSON modes; unavailable duration fails closed. Checks occur before stream discovery. This uses metadata and does not impose a transfer deadline or verify actual media duration.
+
+`--min-fps N` selects video streams at or above N FPS, optionally bounded inclusively by `--max-fps`. Unknown/non-integer rates are excluded when either bound is active. Video-only bounds must be ordered in 1..1000; filtering composes with resolution and duration admission. No extra size lookup is required.

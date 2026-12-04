@@ -59,3 +59,5 @@ Provider/processing error text is rendered through the same terminal control-cha
 `--min-duration-seconds N` excludes shorts or other videos below a requested reported duration. Combines with `--max-duration-seconds` as an inclusive window in audio/video, list and JSON modes; unavailable duration fails closed. Checks occur before stream discovery. This uses metadata and does not impose a transfer deadline or verify actual media duration.
 
 `--min-fps N` selects video streams at or above N FPS, optionally bounded inclusively by `--max-fps`. Unknown/non-integer rates are excluded when either bound is active. Video-only bounds must be ordered in 1..1000; filtering composes with resolution and duration admission. No extra size lookup is required.
+
+Python media-mode flags `no_overwrite`, `exact_size` and `include_approx_size` require actual booleans before stream enumeration, size lookup, directory creation or download. Invalid truthy strings cannot silently select publication or metadata-fetch behavior. CLI flags remain unchanged.

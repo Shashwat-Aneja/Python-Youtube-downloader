@@ -109,6 +109,8 @@ def safe_terminal_text(value):
 
 def list_streams(streams, stream_type="Video", exact_size=False):
     """Print available stream quality, frame rate when present, and size."""
+    if not isinstance(exact_size, bool):
+        raise ValueError("exact_size must be a boolean.")
     print(f"\nAvailable {stream_type} Streams:")
     for index, stream in enumerate(streams, start=1):
         quality = getattr(stream, "resolution", None) or getattr(stream, "abr", None) or "quality unknown"
@@ -130,6 +132,8 @@ def list_streams(streams, stream_type="Video", exact_size=False):
 
 def stream_metadata(streams, include_approx_size=False):
     """Describe stream choices without requesting exact sizes or downloading."""
+    if not isinstance(include_approx_size, bool):
+        raise ValueError("include_approx_size must be a boolean.")
     records = []
     for index, stream in enumerate(streams, start=1):
         records.append({"index": index, "itag": getattr(stream, "itag", None),
@@ -182,6 +186,8 @@ def validate_filename(filename):
 
 def download_stream(stream, output_dir=None, timeout=None, filename=None, no_overwrite=False, max_size_bytes=None):
     """Download a selected stream with an optional network timeout."""
+    if not isinstance(no_overwrite, bool):
+        raise ValueError("no_overwrite must be a boolean.")
     if max_size_bytes is not None:
         if not isinstance(max_size_bytes, int) or isinstance(max_size_bytes, bool) or max_size_bytes < 1:
             raise ValueError("Maximum download size must be a positive integer of bytes.")

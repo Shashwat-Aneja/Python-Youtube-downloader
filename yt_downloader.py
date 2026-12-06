@@ -18,6 +18,11 @@ def select_stream(streams, index=None, itag=None):
     Indexes are one-based for CLI consistency. Without an index, choose the
     first stream, which is the highest-quality stream in the supplied list.
     """
+    if index is not None and itag is not None:
+        raise ValueError("Select a stream by index or itag, not both.")
+    for name, value in (("index", index), ("itag", itag)):
+        if value is not None and (isinstance(value, bool) or not isinstance(value, int) or value < 1):
+            raise ValueError(f"Stream {name} must be a positive integer.")
     available = list(streams)
     if not available:
         raise ValueError("No matching streams are available for this video.")
@@ -52,14 +57,14 @@ def sort_audio_streams(streams):
 
 
 def filter_audio_streams(streams, max_bitrate=None, min_bitrate=None):
-    available = list(streams)
     if max_bitrate is None and min_bitrate is None:
-        return available
+        return list(streams)
     for label, bound in (("Maximum", max_bitrate), ("Minimum", min_bitrate)):
         if bound is not None and (isinstance(bound, bool) or not isinstance(bound, int) or bound < 1):
             raise ValueError(f"{label} audio bitrate must be a positive integer in kbps.")
     if min_bitrate is not None and max_bitrate is not None and min_bitrate > max_bitrate:
         raise ValueError("Minimum audio bitrate cannot exceed maximum audio bitrate.")
+    available = list(streams)
     return [stream for stream in available if (bitrate := audio_bitrate_kbps(stream)) > 0
             and (min_bitrate is None or bitrate >= min_bitrate)
             and (max_bitrate is None or bitrate <= max_bitrate)]
@@ -74,14 +79,14 @@ def video_resolution_height(stream):
 
 def filter_video_streams(streams, max_resolution=None, min_resolution=None):
     """Filter video choices to inclusive vertical-resolution bounds."""
-    available = list(streams)
     if max_resolution is None and min_resolution is None:
-        return available
+        return list(streams)
     for label, value in (("Maximum", max_resolution), ("Minimum", min_resolution)):
         if value is not None and (isinstance(value, bool) or not isinstance(value, int) or value < 1):
             raise ValueError(f"{label} resolution must be a positive integer.")
     if min_resolution is not None and max_resolution is not None and min_resolution > max_resolution:
         raise ValueError("Minimum resolution cannot exceed maximum resolution.")
+    available = list(streams)
     return [stream for stream in available
             if (height := video_resolution_height(stream)) is not None
             and (min_resolution is None or height >= min_resolution)
@@ -89,14 +94,14 @@ def filter_video_streams(streams, max_resolution=None, min_resolution=None):
 
 
 def filter_video_fps(streams, max_fps=None, min_fps=None):
-    available = list(streams)
     for name, value in (("Maximum", max_fps), ("Minimum", min_fps)):
         if value is not None and (isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= 1000):
             raise ValueError(f"{name} FPS must be an integer from 1 to 1000.")
     if min_fps is not None and max_fps is not None and min_fps > max_fps:
         raise ValueError("Minimum FPS cannot exceed maximum FPS.")
     if max_fps is None and min_fps is None:
-        return available
+        return list(streams)
+    available = list(streams)
     return [stream for stream in available if isinstance((fps := getattr(stream, "fps", None)), int)
             and not isinstance(fps, bool) and fps > 0
             and (min_fps is None or fps >= min_fps) and (max_fps is None or fps <= max_fps)]
